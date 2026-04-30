@@ -11,6 +11,7 @@ class FakeTransport:
         self.edited_messages: list[tuple[int, int, str]] = []
         self.closed = False
         self._next_message_id = 1
+        self.fail_edit = False
 
     def get_updates(self, offset: int | None, timeout: int) -> list[dict]:
         return []
@@ -22,6 +23,8 @@ class FakeTransport:
         return message_id
 
     def edit_message(self, chat_id: int, message_id: int, text: str) -> None:
+        if self.fail_edit:
+            raise RuntimeError("edit failed")
         self.edited_messages.append((chat_id, message_id, text))
 
     def close(self) -> None:
@@ -116,6 +119,51 @@ class TelegramAIBotTests(unittest.TestCase):
             [
                 (42, 1, "echo:第一句"),
                 (42, 2, "echo:第二句"),
+            ],
+        )
+
+    def test_long_reply_is_split_into_multiple_messages(self) -> None:
+        transport = FakeTransport()
+
+        class LongReplyAIClient:
+            def generate_reply(self, history: list[dict[str, str]], user_text: str) -> str:
+                return "A" * 9 + "\n" + "B" * 9 + "\n" + "C" * 9
+
+        bot = TelegramAIBot(
+            transport=transport,
+            ai_client=LongReplyAIClient(),
+            settings=BotSettings(history_limit=4, telegram_message_limit=10),
+        )
+
+        bot.process_update(
+            {"update_id": 1, "message": {"chat": {"id": 77}, "text": "长消息"}}
+        )
+
+        self.assertEqual(transport.sent_messages[0], (77, "已收到消息，正在处理中……"))
+        self.assertEqual(transport.edited_messages[0], (77, 1, "AAAAAAAAA"))
+        self.assertEqual(
+            transport.sent_messages[1:],
+            [
+                (77, "BBBBBBBBB"),
+                (77, "CCCCCCCCC"),
+            ],
+        )
+
+    def test_edit_failure_falls_back_to_new_message(self) -> None:
+        transport = FakeTransport()
+        transport.fail_edit = True
+        ai_client = FakeAIClient()
+        bot = TelegramAIBot(transport=transport, ai_client=ai_client)
+
+        bot.process_update(
+            {"update_id": 1, "message": {"chat": {"id": 66}, "text": "测试"}}
+        )
+
+        self.assertEqual(
+            transport.sent_messages,
+            [
+                (66, "已收到消息，正在处理中……"),
+                (66, "echo:测试"),
             ],
         )
 

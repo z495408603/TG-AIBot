@@ -32,6 +32,7 @@ class BotTransport(Protocol):
 class BotSettings:
     poll_timeout: int = 30
     history_limit: int = 12
+    telegram_message_limit: int = 4000
 
 
 class TelegramAIBot:
@@ -126,15 +127,40 @@ class TelegramAIBot:
         message_id: int | None,
         text: str,
     ) -> None:
+        chunks = self._split_message(text)
+        if not chunks:
+            chunks = [" "]
+
         if message_id is None:
-            self._transport.send_message(chat_id, text)
+            for chunk in chunks:
+                self._transport.send_message(chat_id, chunk)
             return
 
         try:
-            self._transport.edit_message(chat_id, message_id, text)
+            self._transport.edit_message(chat_id, message_id, chunks[0])
         except Exception:  # pragma: no cover - 避免编辑失败后丢失回复
             logger.exception("编辑消息失败，改为发送新消息")
-            self._transport.send_message(chat_id, text)
+            self._transport.send_message(chat_id, chunks[0])
+
+        for chunk in chunks[1:]:
+            self._transport.send_message(chat_id, chunk)
+
+    def _split_message(self, text: str) -> list[str]:
+        limit = self._settings.telegram_message_limit
+        if len(text) <= limit:
+            return [text]
+
+        chunks: list[str] = []
+        remaining = text
+        while len(remaining) > limit:
+            split_at = remaining.rfind("\n", 0, limit)
+            if split_at <= 0:
+                split_at = limit
+            chunks.append(remaining[:split_at].rstrip())
+            remaining = remaining[split_at:].lstrip("\n")
+        if remaining:
+            chunks.append(remaining)
+        return chunks
 
     @staticmethod
     def _build_welcome_message() -> str:

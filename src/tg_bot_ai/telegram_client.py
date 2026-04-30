@@ -6,6 +6,8 @@ import httpx
 
 
 class TelegramClient:
+    MAX_TEXT_LENGTH = 4000
+
     def __init__(self, bot_token: str, timeout: float = 60.0) -> None:
         self._base_url = f"https://api.telegram.org/bot{bot_token}"
         self._client = httpx.Client(timeout=timeout)
@@ -28,7 +30,7 @@ class TelegramClient:
             "text": text,
         }
         response = self._client.post(f"{self._base_url}/sendMessage", json=payload)
-        response.raise_for_status()
+        self._raise_for_telegram_error(response, "sendMessage")
         data = response.json()
         if not data.get("ok"):
             raise RuntimeError(f"Telegram sendMessage 失败: {data}")
@@ -41,10 +43,25 @@ class TelegramClient:
             "text": text,
         }
         response = self._client.post(f"{self._base_url}/editMessageText", json=payload)
-        response.raise_for_status()
+        self._raise_for_telegram_error(response, "editMessageText")
         data = response.json()
         if not data.get("ok"):
             raise RuntimeError(f"Telegram editMessageText 失败: {data}")
 
     def close(self) -> None:
         self._client.close()
+
+    @staticmethod
+    def _raise_for_telegram_error(response: httpx.Response, method_name: str) -> None:
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            details = ""
+            try:
+                payload = response.json()
+                details = f" 响应内容: {payload}"
+            except ValueError:
+                details = f" 响应文本: {response.text}"
+            raise RuntimeError(
+                f"Telegram {method_name} 请求失败: HTTP {response.status_code}.{details}"
+            ) from exc
