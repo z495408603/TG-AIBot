@@ -9,6 +9,10 @@
 - 支持 `/start` 和 `/reset`
 - 按会话保存最近若干轮上下文
 
+## 功能展示
+
+![](docs/images/example.png)
+
 ## 环境要求
 
 - Python 3.12+
