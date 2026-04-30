@@ -1,0 +1,16 @@
+README.md
+pyproject.toml
+src/tg_bot_ai/__init__.py
+src/tg_bot_ai/bot.py
+src/tg_bot_ai/config.py
+src/tg_bot_ai/main.py
+src/tg_bot_ai/openai_client.py
+src/tg_bot_ai/telegram_client.py
+src/tg_bot_ai.egg-info/PKG-INFO
+src/tg_bot_ai.egg-info/SOURCES.txt
+src/tg_bot_ai.egg-info/dependency_links.txt
+src/tg_bot_ai.egg-info/entry_points.txt
+src/tg_bot_ai.egg-info/requires.txt
+src/tg_bot_ai.egg-info/top_level.txt
+tests/test_bot.py
+tests/test_config.py

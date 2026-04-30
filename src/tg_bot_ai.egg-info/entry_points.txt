@@ -1,0 +1,2 @@
+[console_scripts]
+tg-bot-ai = tg_bot_ai.main:main
