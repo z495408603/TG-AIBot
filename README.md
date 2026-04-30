@@ -46,12 +46,13 @@ pip install -e .
 $env:TELEGRAM_BOT_TOKEN="你的token"
 $env:OPENAI_API_KEY="你的key"
 $env:OPENAI_BASE_URL="https://你的中转地址/v1"
-$env:OPENAI_API_MODE="chat_completions"
+$env:OPENAI_API_MODE="auto"
 $env:OPENAI_MODEL="gpt-4.1-mini"
 ```
 
 如果你使用的是中转服务，`OPENAI_BASE_URL` 填你自己的兼容接口地址即可。
-`OPENAI_API_MODE` 默认建议使用 `chat_completions`，因为大多数中转只兼容这个接口；如果你的服务明确支持 Responses API，再改成 `responses`。
+`OPENAI_API_MODE` 支持 `auto`、`chat_completions`、`responses`。
+默认建议使用 `auto`：会优先尝试 `responses`，如果中转不兼容，再自动回退到 `chat_completions`。
 
 ## 启动
 

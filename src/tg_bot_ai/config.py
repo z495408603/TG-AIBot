@@ -9,7 +9,7 @@ class AppConfig:
     telegram_bot_token: str
     openai_api_key: str
     openai_base_url: str | None = None
-    openai_api_mode: str = "chat_completions"
+    openai_api_mode: str = "auto"
     openai_model: str = "gpt-4.1-mini"
     openai_system_prompt: str = (
         "你是一个通过 Telegram 提供帮助的中文 AI 助手，请简洁、准确地回答用户问题。"
@@ -23,7 +23,7 @@ class AppConfig:
         telegram_bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
         openai_api_key = os.getenv("OPENAI_API_KEY", "").strip()
         openai_base_url = os.getenv("OPENAI_BASE_URL", "").strip() or None
-        openai_api_mode = os.getenv("OPENAI_API_MODE", "chat_completions").strip()
+        openai_api_mode = os.getenv("OPENAI_API_MODE", "auto").strip()
         openai_model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
         openai_system_prompt = os.getenv(
             "OPENAI_SYSTEM_PROMPT",
@@ -43,8 +43,8 @@ class AppConfig:
 
         if chat_history_limit < 1:
             raise ValueError("CHAT_HISTORY_LIMIT 必须大于 0")
-        if openai_api_mode not in {"chat_completions", "responses"}:
-            raise ValueError("OPENAI_API_MODE 只能是 chat_completions 或 responses")
+        if openai_api_mode not in {"auto", "chat_completions", "responses"}:
+            raise ValueError("OPENAI_API_MODE 只能是 auto、chat_completions 或 responses")
 
         return cls(
             telegram_bot_token=telegram_bot_token,
