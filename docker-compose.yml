@@ -1,0 +1,12 @@
+services:
+  tg-bot-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tg-bot-ai
+    restart: unless-stopped
+    env_file:
+      - .env
+    # 让 Linux 上的容器也能通过 host.docker.internal 访问宿主机代理。
+    extra_hosts:
+      - "host.docker.internal:127.0.0.1"

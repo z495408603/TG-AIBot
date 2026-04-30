@@ -63,6 +63,34 @@ $env:OPENAI_MODEL="gpt-4.1-mini"
 python -m tg_bot_ai.main
 ```
 
+## Docker 部署
+
+如果你希望用 Docker 部署，可以直接构建并运行容器：
+
+```powershell
+docker build -t tg-bot-ai .
+docker run -d --name tg-bot-ai --restart unless-stopped --env-file .env tg-bot-ai
+```
+
+也可以使用 `docker compose`：
+
+```powershell
+docker compose up -d --build
+```
+
+说明：
+
+- 当前项目使用 Telegram 长轮询，不需要对外暴露端口。
+- 如果 `HTTP_PROXY_URL` 指向宿主机代理，不要在容器里继续写 `http://127.0.0.1:7897`。
+- 容器内访问宿主机代理时，建议改成 `http://host.docker.internal:7897`。
+- 项目里的 [docker-compose.yml](E:/TG-BotAI/docker-compose.yml) 已经为 Linux 环境加了 `host-gateway` 映射。
+
+例如服务器上代理跑在宿主机 `7897` 端口时，`.env` 推荐这样写：
+
+```env
+HTTP_PROXY_URL=http://host.docker.internal:7897
+```
+
 ## 命令
 
 - `/start`：查看欢迎信息
