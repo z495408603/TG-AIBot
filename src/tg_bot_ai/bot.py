@@ -18,7 +18,10 @@ class BotTransport(Protocol):
     def get_updates(self, offset: int | None, timeout: int) -> list[dict]:
         ...
 
-    def send_message(self, chat_id: int, text: str) -> None:
+    def send_message(self, chat_id: int, text: str) -> int:
+        ...
+
+    def edit_message(self, chat_id: int, message_id: int, text: str) -> None:
         ...
 
     def close(self) -> None:
@@ -69,6 +72,8 @@ class TelegramAIBot:
         if not text or chat_id is None:
             return
 
+        logger.info("收到消息 chat_id=%s text=%r", chat_id, text)
+
         if text == "/start":
             self._transport.send_message(chat_id, self._build_welcome_message())
             return
@@ -79,19 +84,34 @@ class TelegramAIBot:
             return
 
         history = list(self._histories.get(chat_id, deque()))
+        placeholder_message_id: int | None = None
+        try:
+            placeholder_message_id = self._transport.send_message(
+                chat_id,
+                "已收到消息，正在处理中……",
+            )
+        except Exception:  # pragma: no cover - 避免占位消息失败影响主流程
+            logger.exception("发送处理中占位消息失败")
+
         try:
             reply = self._ai_client.generate_reply(history=history, user_text=text)
         except Exception as exc:  # pragma: no cover - 防止生产轮询中断
             logger.exception("调用 AI 生成回复失败")
-            self._transport.send_message(
-                chat_id,
-                f"处理消息时发生错误：{exc}",
+            self._send_or_edit_message(
+                chat_id=chat_id,
+                message_id=placeholder_message_id,
+                text=f"处理消息时发生错误：{exc}",
             )
             return
 
         self._append_history(chat_id, "user", text)
         self._append_history(chat_id, "assistant", reply)
-        self._transport.send_message(chat_id, reply)
+        self._send_or_edit_message(
+            chat_id=chat_id,
+            message_id=placeholder_message_id,
+            text=reply,
+        )
+        logger.info("回复完成 chat_id=%s", chat_id)
 
     def _append_history(self, chat_id: int, role: str, text: str) -> None:
         history = self._histories.setdefault(
@@ -99,6 +119,22 @@ class TelegramAIBot:
             deque(maxlen=self._settings.history_limit),
         )
         history.append({"role": role, "text": text})
+
+    def _send_or_edit_message(
+        self,
+        chat_id: int,
+        message_id: int | None,
+        text: str,
+    ) -> None:
+        if message_id is None:
+            self._transport.send_message(chat_id, text)
+            return
+
+        try:
+            self._transport.edit_message(chat_id, message_id, text)
+        except Exception:  # pragma: no cover - 避免编辑失败后丢失回复
+            logger.exception("编辑消息失败，改为发送新消息")
+            self._transport.send_message(chat_id, text)
 
     @staticmethod
     def _build_welcome_message() -> str:

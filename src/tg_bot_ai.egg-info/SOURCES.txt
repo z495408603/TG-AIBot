@@ -14,3 +14,4 @@ src/tg_bot_ai.egg-info/requires.txt
 src/tg_bot_ai.egg-info/top_level.txt
 tests/test_bot.py
 tests/test_config.py
+tests/test_openai_client.py

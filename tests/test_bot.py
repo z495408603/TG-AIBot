@@ -8,13 +8,21 @@ from tg_bot_ai.bot import BotSettings, TelegramAIBot
 class FakeTransport:
     def __init__(self) -> None:
         self.sent_messages: list[tuple[int, str]] = []
+        self.edited_messages: list[tuple[int, int, str]] = []
         self.closed = False
+        self._next_message_id = 1
 
     def get_updates(self, offset: int | None, timeout: int) -> list[dict]:
         return []
 
-    def send_message(self, chat_id: int, text: str) -> None:
+    def send_message(self, chat_id: int, text: str) -> int:
         self.sent_messages.append((chat_id, text))
+        message_id = self._next_message_id
+        self._next_message_id += 1
+        return message_id
+
+    def edit_message(self, chat_id: int, message_id: int, text: str) -> None:
+        self.edited_messages.append((chat_id, message_id, text))
 
     def close(self) -> None:
         self.closed = True
@@ -94,6 +102,20 @@ class TelegramAIBotTests(unittest.TestCase):
             [
                 {"role": "user", "text": "第一句"},
                 {"role": "assistant", "text": "echo:第一句"},
+            ],
+        )
+        self.assertEqual(
+            transport.sent_messages,
+            [
+                (42, "已收到消息，正在处理中……"),
+                (42, "已收到消息，正在处理中……"),
+            ],
+        )
+        self.assertEqual(
+            transport.edited_messages,
+            [
+                (42, 1, "echo:第一句"),
+                (42, 2, "echo:第二句"),
             ],
         )
 
