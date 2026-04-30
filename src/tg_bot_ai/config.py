@@ -9,6 +9,7 @@ class AppConfig:
     telegram_bot_token: str
     openai_api_key: str
     openai_base_url: str | None = None
+    http_proxy_url: str | None = None
     openai_api_mode: str = "auto"
     openai_model: str = "gpt-4.1-mini"
     openai_system_prompt: str = (
@@ -23,6 +24,8 @@ class AppConfig:
         telegram_bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
         openai_api_key = os.getenv("OPENAI_API_KEY", "").strip()
         openai_base_url = os.getenv("OPENAI_BASE_URL", "").strip() or None
+        # 统一代理配置，供 Telegram 和 OpenAI 两侧复用。
+        http_proxy_url = os.getenv("HTTP_PROXY_URL", "").strip() or None
         openai_api_mode = os.getenv("OPENAI_API_MODE", "auto").strip()
         openai_model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
         openai_system_prompt = os.getenv(
@@ -50,6 +53,7 @@ class AppConfig:
             telegram_bot_token=telegram_bot_token,
             openai_api_key=openai_api_key,
             openai_base_url=openai_base_url,
+            http_proxy_url=http_proxy_url,
             openai_api_mode=openai_api_mode,
             openai_model=openai_model,
             openai_system_prompt=openai_system_prompt,

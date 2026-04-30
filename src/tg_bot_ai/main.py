@@ -21,6 +21,7 @@ def main() -> None:
     transport = TelegramClient(
         bot_token=config.telegram_bot_token,
         timeout=config.http_timeout,
+        proxy_url=config.http_proxy_url,
     )
     ai_client = OpenAIChatClient(
         api_key=config.openai_api_key,
@@ -28,6 +29,7 @@ def main() -> None:
         api_mode=config.openai_api_mode,
         model=config.openai_model,
         system_prompt=config.openai_system_prompt,
+        proxy_url=config.http_proxy_url,
     )
     bot = TelegramAIBot(
         transport=transport,

@@ -13,6 +13,7 @@ class AppConfigTests(unittest.TestCase):
             "TELEGRAM_BOT_TOKEN": "telegram-token",
             "OPENAI_API_KEY": "openai-key",
             "OPENAI_BASE_URL": "https://example.com/v1",
+            "HTTP_PROXY_URL": "http://127.0.0.1:7897",
             "OPENAI_API_MODE": "auto",
             "OPENAI_MODEL": "gpt-4.1-mini",
             "OPENAI_SYSTEM_PROMPT": "test prompt",
@@ -26,6 +27,7 @@ class AppConfigTests(unittest.TestCase):
         self.assertEqual(config.telegram_bot_token, "telegram-token")
         self.assertEqual(config.openai_api_key, "openai-key")
         self.assertEqual(config.openai_base_url, "https://example.com/v1")
+        self.assertEqual(config.http_proxy_url, "http://127.0.0.1:7897")
         self.assertEqual(config.openai_api_mode, "auto")
         self.assertEqual(config.openai_model, "gpt-4.1-mini")
         self.assertEqual(config.openai_system_prompt, "test prompt")

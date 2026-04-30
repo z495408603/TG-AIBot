@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from tg_bot_ai.openai_client import OpenAIChatClient
 
@@ -34,6 +35,28 @@ class FakeResponsesAPI:
 
 
 class OpenAIChatClientTests(unittest.TestCase):
+    def test_constructor_builds_openai_client_with_proxy(self) -> None:
+        fake_http_client = object()
+
+        with (
+            patch("tg_bot_ai.openai_client.httpx.Client", return_value=fake_http_client) as mock_http_client,
+            patch("tg_bot_ai.openai_client.OpenAI") as mock_openai,
+        ):
+            OpenAIChatClient(
+                api_key="key",
+                model="model-name",
+                system_prompt="system prompt",
+                base_url="https://example.com/v1",
+                proxy_url="http://127.0.0.1:7897",
+            )
+
+        mock_http_client.assert_called_once_with(proxy="http://127.0.0.1:7897")
+        mock_openai.assert_called_once_with(
+            api_key="key",
+            base_url="https://example.com/v1",
+            http_client=fake_http_client,
+        )
+
     def test_chat_completions_mode_builds_messages(self) -> None:
         chat_api = FakeChatCompletionsAPI()
         fake_client = SimpleNamespace(

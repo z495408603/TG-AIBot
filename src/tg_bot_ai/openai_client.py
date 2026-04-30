@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Iterable
 
+import httpx
 from openai import OpenAI
 
 
@@ -17,12 +18,19 @@ class OpenAIChatClient:
         system_prompt: str,
         base_url: str | None = None,
         api_mode: str = "auto",
+        proxy_url: str | None = None,
         client: OpenAI | None = None,
     ) -> None:
         self._model = model
         self._system_prompt = system_prompt
         self._api_mode = api_mode
-        self._client = client or OpenAI(api_key=api_key, base_url=base_url)
+        # OpenAI SDK 底层基于 httpx，这里注入代理客户端以统一出站链路。
+        http_client = httpx.Client(proxy=proxy_url) if proxy_url else None
+        self._client = client or OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            http_client=http_client,
+        )
 
     def generate_reply(self, history: Iterable[dict[str, str]], user_text: str) -> str:
         if self._api_mode == "auto":

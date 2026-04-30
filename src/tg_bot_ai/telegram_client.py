@@ -8,9 +8,15 @@ import httpx
 class TelegramClient:
     MAX_TEXT_LENGTH = 4000
 
-    def __init__(self, bot_token: str, timeout: float = 60.0) -> None:
+    def __init__(
+        self,
+        bot_token: str,
+        timeout: float = 60.0,
+        proxy_url: str | None = None,
+    ) -> None:
         self._base_url = f"https://api.telegram.org/bot{bot_token}"
-        self._client = httpx.Client(timeout=timeout)
+        # 代理只在显式配置时启用，避免影响已有直连部署。
+        self._client = httpx.Client(timeout=timeout, proxy=proxy_url)
 
     def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
         payload: dict[str, Any] = {"timeout": timeout}
